@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Döviz Dönüştürücü</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+    }
+
+    label, input, select, button {
+      display: block;
+      margin: 10px 0;
+    }
+
+    #results {
+      margin-top: 20px;
+    }
+
+    .result-item {
+      background-color: #f2f2f2;
+      border: 1px solid #ccc;
+      padding: 8px;
+      margin-bottom: 6px;
+    }
+
+    #loading {
+      color: blue;
+      font-style: italic;
+      display: none;
+    }
+
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Döviz Dönüştürücü</h2>
+
+  <label for="amount">Tutar:</label>
+  <input type="number" id="amount" placeholder="Örn: 100" />
+
+  <label for="from">Kaynak Para Birimi:</label>
+  <select id="from">
+    <option value="USD">USD</option>
+    <option value="EUR">EUR</option>
+    <option value="TRY">TRY</option>
+  </select>
+
+  <label for="to">Hedef Para Birimi:</label>
+  <select id="to">
+    <option value="TRY">TRY</option>
+    <option value="USD">USD</option>
+    <option value="EUR">EUR</option>
+  </select>
+
+  <label for="date">Tarih (YYYY-MM-DD):</label>
+  <input type="date" id="date" />
+
+  <button id="convertBtn">Dönüştür</button>
+  <button id="clearBtn">Temizle</button>
+
+  <div id="loading">Yükleniyor...</div>
+
+  <div id="results"></div>
+
+  <script>
+    const convertBtn = document.getElementById("convertBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const resultsDiv = document.getElementById("results");
+    const loadingDiv = document.getElementById("loading");
+
+    convertBtn.addEventListener("click", async () => {
+      const amount = parseFloat(document.getElementById("amount").value);
+      const from = document.getElementById("from").value;
+      const to = document.getElementById("to").value;
+      const date = document.getElementById("date").value;
+
+      if (isNaN(amount) || amount <= 0) {
+        alert("Lütfen pozitif bir tutar giriniz.");
+        return;
+      }
+
+      let url = `http://localhost:8080/api/convert?from=${from}&to=${to}&amount=${amount}`;
+      if (date) {
+        url += `&date=${date}`;
+      }
+
+      loadingDiv.style.display = "block";
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const item = document.createElement("div");
+        item.classList.add("result-item");
+
+        if (data.convertedAmount != null) {
+          item.textContent = `${amount} ${from} → ${data.convertedAmount.toFixed(4)} ${to} (${date || "Bugün"})`;
+        } else {
+          item.classList.add("error");
+          item.textContent = "Hata: " + (data.error || "Bilinmeyen hata");
+        }
+
+        resultsDiv.appendChild(item);
+      } catch (err) {
+        const item = document.createElement("div");
+        item.classList.add("result-item", "error");
+        item.textContent = "API çağrısı başarısız: " + err.message;
+        resultsDiv.appendChild(item);
+      } finally {
+        loadingDiv.style.display = "none";
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      resultsDiv.innerHTML = "";
+    });
+  </script>
+
+</body>
+</html>
